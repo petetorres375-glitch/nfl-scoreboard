@@ -6,7 +6,7 @@
     <style>
         :root {
             --nfl-navy: #008E97; --nfl-red: #FC4C02; --bg-stripe: #f0f3f5;
-            --accent: #64748b; --redzone: #fee2e2;
+            --accent: #64748b; --redzone: #fee2e2; --turnover: #2563eb;
         }
         body { font-family: 'Segoe UI', sans-serif; background: #fff; background-image: linear-gradient(to right, var(--bg-stripe) 1px, transparent 1px); background-size: 40px 100%; margin: 0; padding-bottom: 80px; }
         nav { background: var(--nfl-navy); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; color: white; border-bottom: 4px solid var(--nfl-red); }
@@ -41,8 +41,11 @@
         @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
         .ticker-item { padding: 0 40px; font-weight: 600; font-size: 0.82rem; color: var(--nfl-navy); border-right: 2px solid var(--accent); }
         .ticker-td { background: var(--nfl-red); color: #fff !important; font-weight: 900; border-right-color: #ff6666; letter-spacing: 0.5px; }
+        .ticker-to { background: var(--turnover); color: #fff !important; font-weight: 900; border-right-color: #93c5fd; letter-spacing: 0.5px; }
         @keyframes touchdown-flash { 0%, 100% { background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.08); } 50% { background: rgba(213,10,10,0.12); box-shadow: 0 0 24px rgba(213,10,10,0.5); } }
         .touchdown-flash { animation: touchdown-flash 0.8s ease-in-out infinite; }
+        @keyframes turnover-flash { 0%, 100% { background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.08); } 50% { background: rgba(37,99,235,0.12); box-shadow: 0 0 24px rgba(37,99,235,0.5); } }
+        .turnover-flash { animation: turnover-flash 0.8s ease-in-out infinite; }
     </style>
 </head>
 <body>
@@ -62,6 +65,8 @@
     <script>
         const seenTDPlays = {};
         const tdAlerts = {};
+        const seenTOPlays = {};
+        const toAlerts = {};
 
         const socket = io();
         socket.on('update_scores', function(data) {
@@ -72,6 +77,7 @@
             grid.innerHTML = '';
 
             const prevTdCount = Object.keys(tdAlerts).length;
+            const prevToCount = Object.keys(toAlerts).length;
 
             data.games.forEach(game => {
                 const gameKey = game.away_team + '_' + game.home_team;
@@ -84,6 +90,16 @@
                     delete seenTDPlays[gameKey];
                     delete tdAlerts[gameKey];
                 }
+
+                if (game.is_turnover) {
+                    if (game.current_play !== seenTOPlays[gameKey]) {
+                        seenTOPlays[gameKey] = game.current_play;
+                        toAlerts[gameKey] = '🔄 TURNOVER — ' + game.current_play + '  (' + game.away_team + ' @ ' + game.home_team + ')';
+                    }
+                } else {
+                    delete seenTOPlays[gameKey];
+                    delete toAlerts[gameKey];
+                }
             });
 
             data.games.forEach(game => {
@@ -94,8 +110,10 @@
 
                     const timeoutDots = n => Array.from({length: 3}, (_, i) => `<span class="to-dot ${i < n ? 'left' : ''}"></span>`).join('');
 
+                    const flashClass = game.is_touchdown ? ' touchdown-flash' : (game.is_turnover ? ' turnover-flash' : '');
+
                     grid.innerHTML += `
-                    <div class="card${game.is_touchdown ? ' touchdown-flash' : ''}">
+                    <div class="card${flashClass}">
                         <div class="card-header">
                             <span>${game.is_live ? '<span class="live-tag"><span class="live-dot"></span>LIVE</span>' : (game.is_final ? 'FINAL' : 'UPCOMING')}</span>
                             <span style="color:var(--accent)">${game.detail || 'Scheduled'}</span>
@@ -152,11 +170,13 @@
             const headlines = (data.news || []).filter(h => h);
 
             const newTdCount = Object.keys(tdAlerts).length;
+            const newToCount = Object.keys(toAlerts).length;
             const tdHtml = Object.values(tdAlerts).map(t => `<div class="ticker-item ticker-td">${t}</div>`).join('');
+            const toHtml = Object.values(toAlerts).map(t => `<div class="ticker-item ticker-to">${t}</div>`).join('');
             const newsHtml = headlines.map(h => `<div class="ticker-item">&#9679; ${h}</div>`).join('');
-            const combined = tdHtml + newsHtml;
+            const combined = tdHtml + toHtml + newsHtml;
             ticker.innerHTML = combined + combined;
-            if (newTdCount !== prevTdCount) {
+            if (newTdCount !== prevTdCount || newToCount !== prevToCount) {
                 ticker.style.animation = 'none';
                 ticker.offsetHeight;
                 ticker.style.animation = '';

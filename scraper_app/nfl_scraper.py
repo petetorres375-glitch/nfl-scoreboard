@@ -10,6 +10,7 @@ class NFLScraper:
         self.SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={}"
         self.scores = {"games": [], "news": []}
         self.td_state = {}  # game_key -> {'play': str, 'expires': float}
+        self.turnover_state = {}  # game_key -> {'play': str, 'expires': float}
 
     def fetch_scores(self):
         try:
@@ -40,14 +41,26 @@ class NFLScraper:
                 now = time.time()
 
                 combined_play = (last_play_text + ' ' + last_play_type).lower()
-                if status == 'in' and any(k in combined_play for k in ('touchdown', 'pick six', 'pick-six')):
+                is_td_play = any(k in combined_play for k in ('touchdown', 'pick six', 'pick-six'))
+                is_turnover_play = any(k in combined_play for k in ('intercept', 'fumble recovery', 'recovered by'))
+
+                if status == 'in' and is_td_play:
                     existing = self.td_state.get(game_key)
                     if not existing or existing['play'] != last_play_text:
                         self.td_state[game_key] = {'play': last_play_text, 'expires': now + 90}
 
+                if status == 'in' and is_turnover_play and not is_td_play:
+                    existing = self.turnover_state.get(game_key)
+                    if not existing or existing['play'] != last_play_text:
+                        self.turnover_state[game_key] = {'play': last_play_text, 'expires': now + 90}
+
                 is_touchdown = game_key in self.td_state and now < self.td_state[game_key]['expires']
                 if game_key in self.td_state and now >= self.td_state[game_key]['expires']:
                     del self.td_state[game_key]
+
+                is_turnover = game_key in self.turnover_state and now < self.turnover_state[game_key]['expires']
+                if game_key in self.turnover_state and now >= self.turnover_state[game_key]['expires']:
+                    del self.turnover_state[game_key]
 
                 possession_id = sit.get('possession')
                 away_id = comp['competitors'][1]['team']['id']
@@ -74,6 +87,7 @@ class NFLScraper:
                     "home_timeouts": sit.get('homeTimeouts', 3),
                     "away_timeouts": sit.get('awayTimeouts', 3),
                     "is_touchdown": is_touchdown,
+                    "is_turnover": is_turnover,
                     "away_line": [i.get('value', 0) for i in comp['competitors'][1].get('linescores', [])],
                     "home_line": [i.get('value', 0) for i in comp['competitors'][0].get('linescores', [])],
                 }

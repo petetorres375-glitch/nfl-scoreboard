@@ -89,6 +89,49 @@ class TestFetchScores:
         assert data["games"][0]["is_touchdown"] is True
 
     @patch("scraper_app.nfl_scraper.requests.get")
+    def test_interception_flagged_as_turnover_not_touchdown(self, mock_get):
+        scoreboard = {"events": [_event(
+            "in", last_play_text="Pass intercepted by J. Doe", last_play_type="Interception"
+        )]}
+        news = {"articles": []}
+        mock_get.side_effect = [_mock_json_response(scoreboard), _mock_json_response(news)]
+
+        scraper = NFLScraper()
+        data = scraper.fetch_scores()
+
+        game = data["games"][0]
+        assert game["is_turnover"] is True
+        assert game["is_touchdown"] is False
+
+    @patch("scraper_app.nfl_scraper.requests.get")
+    def test_fumble_recovery_flagged_as_turnover(self, mock_get):
+        scoreboard = {"events": [_event(
+            "in", last_play_text="Fumble recovered by NE-J. Doe", last_play_type="Fumble Recovery (Opponent)"
+        )]}
+        news = {"articles": []}
+        mock_get.side_effect = [_mock_json_response(scoreboard), _mock_json_response(news)]
+
+        scraper = NFLScraper()
+        data = scraper.fetch_scores()
+
+        assert data["games"][0]["is_turnover"] is True
+
+    @patch("scraper_app.nfl_scraper.requests.get")
+    def test_pick_six_flagged_as_touchdown_not_turnover(self, mock_get):
+        scoreboard = {"events": [_event(
+            "in", last_play_text="39 Yd Interception Return for a Touchdown", last_play_type="Pick Six"
+        )]}
+        news = {"articles": []}
+        mock_get.side_effect = [_mock_json_response(scoreboard), _mock_json_response(news)]
+
+        scraper = NFLScraper()
+        data = scraper.fetch_scores()
+
+        game = data["games"][0]
+        assert game["is_touchdown"] is True
+        assert game["is_turnover"] is False
+
+    @patch("scraper_app.nfl_scraper.requests.get")
     def test_non_touchdown_play_not_flagged(self, mock_get):
         scoreboard = {"events": [_event(
             "in", last_play_text="3-yard rush", last_play_type="Rush"
