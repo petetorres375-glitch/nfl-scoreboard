@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NFL Game Leaders</title>
+    <style>
+        :root { --nfl-navy: #013369; --nfl-red: #D50A0A; --bg-stripe: #f0f3f5; --accent: #64748b; }
+
+        body { font-family: 'Segoe UI', sans-serif; background: #fff; background-image: linear-gradient(to right, var(--bg-stripe) 1px, transparent 1px); background-size: 40px 100%; margin: 0; padding-bottom: 40px; }
+
+        nav { background: var(--nfl-navy); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; color: white; border-bottom: 4px solid var(--nfl-red); }
+        .nav-links { display: flex; gap: 10px; }
+        .nav-btn { color: white; text-decoration: none; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 4px; font-weight: 800; transition: background 0.2s; }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 22px; padding: 25px; }
+
+        .card { background: #fff; border-radius: 4px; border: 1px solid #d1d5db; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow: hidden; }
+
+        .card-header { padding: 10px 15px; background: #f8f9fa; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
+        .matchup { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; color: var(--nfl-navy); }
+        .matchup img { width: 22px; height: 22px; object-fit: contain; }
+        .at-sym { color: var(--accent); font-size: 0.75rem; }
+        .status-live { color: var(--nfl-red); font-weight: 800; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 5px; }
+        .live-dot { width: 7px; height: 7px; background: var(--nfl-red); border-radius: 50%; display: inline-block; animation: live-pulse 1.2s ease-in-out infinite; }
+        @keyframes live-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.35; } }
+        .status-final { color: var(--accent); font-weight: 700; font-size: 0.75rem; }
+        .status-pre   { color: #16a34a;      font-weight: 700; font-size: 0.75rem; }
+
+        .team-heading { display: flex; align-items: center; gap: 9px; padding: 8px 15px; background: #f1f5f9; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+        .team-heading img { width: 20px; height: 20px; object-fit: contain; }
+        .team-heading span { font-size: 0.68rem; font-weight: 900; color: var(--nfl-navy); letter-spacing: 0.8px; text-transform: uppercase; }
+
+        .leader-table { width: 100%; border-collapse: collapse; }
+        .leader-table td { padding: 8px 15px; font-size: 0.82rem; border-bottom: 1px solid #f1f5f9; }
+        .leader-table tr:last-child td { border-bottom: none; }
+        .leader-cat { color: var(--accent); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; width: 40%; }
+        .leader-name { font-weight: 700; color: #1e293b; }
+        .leader-val { color: var(--nfl-navy); font-weight: 600; text-align: right; }
+
+        .no-leaders { padding: 18px; text-align: center; color: var(--accent); font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1 style="margin:0; font-size: 1.2rem; letter-spacing: 1px;">NFL GAME LEADERS</h1>
+        <div class="nav-links">
+            <a href="/" class="nav-btn">← DASHBOARD</a>
+            <a href="/standings" class="nav-btn">STANDINGS</a>
+        </div>
+    </nav>
+
+    <div class="grid">
+    {% for game in games %}
+        <div class="card">
+
+            <div class="card-header">
+                <div class="matchup">
+                    <img src="{{ game.away_logo }}" onerror="this.style.display='none'">
+                    {{ game.away_team }}
+                    <span class="at-sym">@</span>
+                    <img src="{{ game.home_logo }}" onerror="this.style.display='none'">
+                    {{ game.home_team }}
+                </div>
+                {% if game.status == 'in' %}
+                    <span class="status-live"><span class="live-dot"></span>{{ game.detail }}</span>
+                {% elif game.status == 'post' %}
+                    <span class="status-final">FINAL</span>
+                {% else %}
+                    <span class="status-pre">{{ game.detail }}</span>
+                {% endif %}
+            </div>
+
+            {% for logo, team_name, leaders in [
+                (game.away_logo, game.away_team, game.away_leaders),
+                (game.home_logo, game.home_team, game.home_leaders)
+            ] %}
+
+            <div class="team-heading">
+                <img src="{{ logo }}" onerror="this.style.display='none'">
+                <span>{{ team_name }}</span>
+            </div>
+
+            {% if leaders %}
+            <table class="leader-table">
+                <tbody>
+                    {% for l in leaders %}
+                    <tr>
+                        <td class="leader-cat">{{ l.category }}</td>
+                        <td class="leader-name">{{ l.name }}</td>
+                        <td class="leader-val">{{ l.value }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="no-leaders">Not yet available</div>
+            {% endif %}
+
+            {% endfor %}
+
+        </div>
+    {% endfor %}
+    </div>
+</body>
+</html>
