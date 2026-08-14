@@ -11,6 +11,7 @@ class NFLScraper:
         self.scores = {"games": [], "news": []}
         self.td_state = {}  # game_key -> {'play': str, 'expires': float}
         self.turnover_state = {}  # game_key -> {'play': str, 'expires': float}
+        self.drive_direction = {}  # game_key -> 1 or -1 (which way the offense is driving on the 0-100 yardLine scale)
 
     def fetch_scores(self):
         try:
@@ -66,6 +67,23 @@ class NFLScraper:
                 away_id = comp['competitors'][1]['team']['id']
                 home_id = comp['competitors'][0]['team']['id']
 
+                down = sit.get('down')
+                distance = sit.get('distance')
+                yard_line = sit.get('yardLine')
+                ball_position = yard_line if (status == 'in' and yard_line is not None) else None
+
+                if status != 'in':
+                    self.drive_direction.pop(game_key, None)
+                elif ball_position is not None:
+                    drive_start = last_play.get('drive', {}).get('start', {}).get('yardLine')
+                    if drive_start is not None and ball_position != drive_start:
+                        self.drive_direction[game_key] = -1 if ball_position < drive_start else 1
+
+                direction = self.drive_direction.get(game_key, 1)
+                first_down_position = None
+                if ball_position is not None and distance is not None and down:
+                    first_down_position = max(0, min(100, ball_position + direction * distance))
+
                 game_info = {
                     "away_team": away_name,
                     "home_team": home_name,
@@ -83,6 +101,8 @@ class NFLScraper:
                     "current_play": pbp,
                     "down_distance": sit.get('shortDownDistanceText', ''),
                     "field_position": sit.get('possessionText', ''),
+                    "ball_position": ball_position,
+                    "first_down_position": first_down_position,
                     "is_redzone": sit.get('isRedZone', False),
                     "home_timeouts": sit.get('homeTimeouts', 3),
                     "away_timeouts": sit.get('awayTimeouts', 3),
