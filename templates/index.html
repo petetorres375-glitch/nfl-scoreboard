@@ -121,7 +121,11 @@
                     let fieldGraphic = '';
                     if (game.is_live && game.ball_position !== null && game.ball_position !== undefined) {
                         const yardNum = y => y <= 50 ? Math.round(y) : Math.round(100 - y);
-                        const redzones = `<div class="field-redzone" style="left:0"></div><div class="field-redzone" style="left:80%"></div>`;
+                        let redzones = '';
+                        if (game.is_redzone) {
+                            const rzLeft = game.ball_position <= 50 ? 0 : 80;
+                            redzones = `<div class="field-redzone" style="left:${rzLeft}%"></div>`;
+                        }
                         let ticks = '';
                         for (let y = 0; y <= 100; y += 10) {
                             ticks += `<div class="field-tick" style="left:${y}%"></div>`;
