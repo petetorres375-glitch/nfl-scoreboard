@@ -35,6 +35,7 @@
         .field-pos { font-size: 0.72rem; color: var(--accent); font-weight: 700; }
         .rz-badge { color: var(--nfl-red); font-weight: 900; font-size: 0.65rem; letter-spacing: 0.5px; }
         .field-graphic { position: relative; height: 46px; margin: 0 15px 12px; border-radius: 3px; background: linear-gradient(180deg, #1f6b3a, #2d8049); border: 2px solid #fff; box-shadow: inset 0 0 0 1px #14502b; overflow: hidden; }
+        .field-redzone { position: absolute; top: 0; bottom: 0; width: 20%; background: rgba(220,20,20,0.35); }
         .field-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.35); }
         .field-label { position: absolute; top: 3px; font-size: 0.55rem; font-weight: 800; color: rgba(255,255,255,0.85); transform: translateX(-50%); font-family: 'Segoe UI', sans-serif; }
         .field-first-down-line { position: absolute; top: 0; bottom: 0; width: 3px; background: #ffd400; box-shadow: 0 0 6px rgba(255,212,0,0.9); transform: translateX(-50%); }
@@ -120,6 +121,7 @@
                     let fieldGraphic = '';
                     if (game.is_live && game.ball_position !== null && game.ball_position !== undefined) {
                         const yardNum = y => y <= 50 ? Math.round(y) : Math.round(100 - y);
+                        const redzones = `<div class="field-redzone" style="left:0"></div><div class="field-redzone" style="left:80%"></div>`;
                         let ticks = '';
                         for (let y = 0; y <= 100; y += 10) {
                             ticks += `<div class="field-tick" style="left:${y}%"></div>`;
@@ -128,7 +130,7 @@
                         const fdLine = (game.first_down_position !== null && game.first_down_position !== undefined)
                             ? `<div class="field-first-down-line" style="left:${game.first_down_position}%"></div>` : '';
                         const ball = `<div class="field-ball-marker" style="left:${game.ball_position}%">🏈</div>`;
-                        fieldGraphic = `<div class="field-graphic">${ticks}${fdLine}${ball}</div>`;
+                        fieldGraphic = `<div class="field-graphic">${redzones}${ticks}${fdLine}${ball}</div>`;
                     }
 
                     grid.innerHTML += `
