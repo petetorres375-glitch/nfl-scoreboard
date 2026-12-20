@@ -273,3 +273,23 @@ class TestFetchLeaders:
         result = scraper.fetch_leaders()
 
         assert result == []
+
+
+def test_last_success_updates_only_on_good_fetch(monkeypatch):
+    import requests as _requests
+    from scraper_app.nfl_scraper import NFLScraper
+    s = NFLScraper()
+    s.last_success = 0
+
+    def boom(*a, **k):
+        raise _requests.exceptions.ConnectionError("down")
+    monkeypatch.setattr(_requests, "get", boom)
+    s.fetch_scores()
+    assert s.last_success == 0
+
+    class R:
+        def json(self):
+            return {"events": [], "articles": []}
+    monkeypatch.setattr(_requests, "get", lambda *a, **k: R())
+    s.fetch_scores()
+    assert s.last_success > 0

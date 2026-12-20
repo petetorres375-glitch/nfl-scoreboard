@@ -1,6 +1,9 @@
 import eventlet
 eventlet.monkey_patch()
 
+import os
+import time
+
 from flask import Flask, render_template
 from flask_socketio import SocketIO, emit
 from scraper_app.nfl_scraper import NFLScraper
@@ -20,6 +23,20 @@ def background_scraper():
         except Exception as e:
             print(f"Background Error: {e}")
         socketio.sleep(15)
+
+
+STALE_LIMIT = 600  # seconds without a successful ESPN fetch before we restart
+
+
+def watchdog():
+    # If the process gets wedged and can't reach ESPN anymore, exit so Railway
+    # restarts the container with a fresh process instead of serving stale data forever.
+    while True:
+        socketio.sleep(60)
+        stale_for = time.time() - scraper.last_success
+        if stale_for > STALE_LIMIT:
+            print(f"Watchdog: no fresh data for {int(stale_for)}s, exiting so Railway restarts us")
+            os._exit(1)
 
 
 @socketio.on('connect')
@@ -54,6 +71,7 @@ def start_background_task():
     if not hasattr(app, 'background_started'):
         app.background_started = True
         socketio.start_background_task(background_scraper)
+        socketio.start_background_task(watchdog)
 
 
 if __name__ == '__main__':

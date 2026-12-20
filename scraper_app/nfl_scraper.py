@@ -12,6 +12,7 @@ class NFLScraper:
         self.td_state = {}  # game_key -> {'play': str, 'expires': float}
         self.turnover_state = {}  # game_key -> {'play': str, 'expires': float}
         self.drive_direction = {}  # game_key -> 1 or -1 (which way the offense is driving on the 0-100 yardLine scale)
+        self.last_success = time.time()  # when fetch_scores last pulled fresh data (watchdog uses this)
 
     def fetch_scores(self):
         try:
@@ -114,6 +115,7 @@ class NFLScraper:
                 all_games.append(game_info)
 
             self.scores = {"games": all_games, "news": headlines}
+            self.last_success = time.time()
             print(f"Scraped {len(all_games)} games, {len(headlines)} headlines")
             return self.scores
         except Exception as e:
